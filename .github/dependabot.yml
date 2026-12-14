@@ -14,12 +14,12 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
   # Maintain dependencies for docker
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
   # Maintain dependencies for nuget
   - package-ecosystem: "nuget"
     registries:
@@ -27,4 +27,4 @@ updates:
       - "official-nuget"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
