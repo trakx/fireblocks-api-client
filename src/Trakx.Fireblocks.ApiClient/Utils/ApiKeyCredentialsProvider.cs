@@ -44,6 +44,8 @@ public class ApiKeyCredentialsProvider : IFireblocksCredentialsProvider, IDispos
     {
         var token = BearerCredentialsProvider.GenerateJwtToken(msg);
         msg.Headers.Authorization = new AuthenticationHeaderValue(JwtScheme, token);
+        // A retry signs the same message again, and Add would send both values.
+        msg.Headers.Remove(ApiKeyHeader);
         msg.Headers.Add(ApiKeyHeader, ApiCredentialsConfiguration.ApiPubKey);
         Logger.LogTrace("Headers added");
     }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
 using Trakx.Common.ApiClient;
 using Trakx.Common.Configuration;
 using Trakx.Common.DateAndTime;
@@ -42,12 +43,30 @@ public static class DependencyInjection
                 FastFirst = false,
                 OnRetry = async context =>
                 {
-                    var credentialsProvider = context.ServiceProvider.GetRequiredService<IFireblocksCredentialsProvider>();
-                    await credentialsProvider.AddCredentialsAsync(context.Request);
-                }
+                    context.Request.Options.TryGetValue(AuthorisedClient.CredentialsProviderKey, out var credentialsProvider);
+                    await credentialsProvider!.AddCredentialsAsync(context.Request);
+                },
+                RetryUnsafeRequest = IsSafeToRepeat
             },
             apiConfiguration.BaseUrl);
 
         return services;
+    }
+
+    /// <summary>
+    /// The fee estimation only reads data, and Fireblocks rejects a second transaction with the same external id.
+    /// Any other request that writes, like a transaction without an external id, could be executed twice.
+    /// </summary>
+    private static bool IsSafeToRepeat(HttpRequestMessage request)
+    {
+        if (request.Method != HttpMethod.Post) return false;
+
+        var path = request.RequestUri!.AbsolutePath;
+        if (path.EndsWith("/transactions/estimate_fee")) return true;
+        if (!path.EndsWith("/transactions")) return false;
+
+        var body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+        var externalTxId = JObject.Parse(body).Value<string>("externalTxId");
+        return !string.IsNullOrEmpty(externalTxId);
     }
 }
